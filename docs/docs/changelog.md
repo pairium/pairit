@@ -17,10 +17,22 @@ Merged, but not released yet.
 
 ### Platform
 
+- Nothing yet.
+
+### CLI
+
+- Nothing yet.
+
+## Platform 2026.11.29
+
+[Release notes](https://github.com/pairium/pairit/releases/tag/platform-v2026.11.29)
+
 - Added `DELETE /data/:configId` (and `GET /data/:configId/summary` for pre-delete counts and live-activity checks) so researchers can permanently delete all participant data (sessions, events, chat messages, groups, workspaces, and timers) for their own studies while keeping the config definition intact.
 - Added an [IRB and Data Privacy](guides/irb-and-data-privacy.md) guide covering data storage, encryption, cookies/logs, access control, AI agent subprocessors, and copy-paste IRB protocol language.
 
-### CLI
+## CLI 0.3.14
+
+[Release notes](https://github.com/pairium/pairit/releases/tag/cli-v0.3.14)
 
 - Added `pairit data delete <configId>` (previews counts and recent activity, offers a local JSON backup or export confirmation, and requires typing `<configId>` to confirm; `--force` skips prompts) to permanently purge participant records for a study after exporting.
 
