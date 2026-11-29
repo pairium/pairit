@@ -17,11 +17,12 @@ Merged, but not released yet.
 
 ### Platform
 
-- Nothing yet.
+- Added `DELETE /data/:configId` (and `GET /data/:configId/summary` for pre-delete counts and live-activity checks) so researchers can permanently delete all participant data (sessions, events, chat messages, groups, workspaces, and timers) for their own studies while keeping the config definition intact.
+- Added an [IRB and Data Privacy](guides/irb-and-data-privacy.md) guide covering data storage, encryption, cookies/logs, access control, AI agent subprocessors, and copy-paste IRB protocol language.
 
 ### CLI
 
-- Nothing yet.
+- Added `pairit data delete <configId>` (previews counts and recent activity, prompts for `<configId>` to confirm, or `--force` to skip) to permanently purge participant records for a study after exporting.
 
 ## CLI 0.3.13
 

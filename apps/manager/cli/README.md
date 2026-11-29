@@ -12,6 +12,8 @@ A lightweight command line utility for working with Pairit experiment configurat
 - `media list` — list your media objects (admins see everyone's)
 - `media delete` — delete one of your media objects (admins can delete any)
 - `data export` — export sessions, events, and chat messages for a config as CSV/JSON/JSONL
+- `data audit` — check a test run before launch
+- `data delete` — permanently delete all participant data for a config (keeps the config itself)
 - `admin add-user` / `admin remove-user` / `admin list-users` — manage the manager allowlist (admin role required)
 - `admin activity` — show studies with recent sessions, live group studies first (admin role required)
 
@@ -57,6 +59,7 @@ pairit data export <configId>                      # Export as CSV to current di
 pairit data export <configId> --format json        # Export as JSON
 pairit data export <configId> --format jsonl       # Export as JSONL
 pairit data export <configId> --out ./exports      # Export to specific directory
+pairit data delete <configId>                      # Permanently delete all participant data for a config
 ```
 
 Media is public: anyone with an object's URL can read it, so do not upload sensitive files. `--private` is no longer supported. Uploads go under your own folder, so `media upload intro.mp4 --object onboarding/intro.mp4` stores `<your user id>/onboarding/intro.mp4`. `media list` and `media delete` work only on your own objects. Media uploaded before per-researcher folders keeps its URL, and only an admin can delete it. Allowed content types are image, audio, video, font, PDF, JSON, plain text, CSV, and WebVTT. Other files are stored as downloads (`application/octet-stream`). Files above 5 MiB use a signed upload, up to 500 MiB.

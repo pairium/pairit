@@ -11,6 +11,7 @@ export type {
 	GroupDocument,
 	ProlificParams,
 	SessionDocument,
+	TimerDocument,
 	WorkspaceDocument as WorkspaceDocumentDocument,
 	WorkspaceUpdateDocument,
 } from "@pairit/db/types";

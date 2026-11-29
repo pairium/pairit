@@ -12,6 +12,7 @@ import type {
 	EventDocument,
 	GroupDocument,
 	SessionDocument,
+	TimerDocument,
 	WorkspaceDocumentDocument,
 	WorkspaceUpdateDocument,
 } from "../types";
@@ -89,4 +90,11 @@ export async function getWorkspaceUpdatesCollection(): Promise<
 > {
 	const database = await connectDB();
 	return database.collection<WorkspaceUpdateDocument>("workspace_updates");
+}
+
+export async function getTimersCollection(): Promise<
+	Collection<TimerDocument>
+> {
+	const database = await connectDB();
+	return database.collection<TimerDocument>("timers");
 }

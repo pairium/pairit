@@ -28,6 +28,7 @@ nav:
       - Agent Guardrails: guides/agent-guardrails.md
       - Running Large Studies: guides/large-studies.md
       - Test a Study Before Launch: guides/testing.md
+      - IRB and Data Privacy: guides/irb-and-data-privacy.md
   - Developer:
       - Getting Started: dev/getting-started.md
       - Architecture: dev/architecture.md
