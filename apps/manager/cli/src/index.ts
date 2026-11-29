@@ -20,8 +20,12 @@ import {
 	type DataDeleteResponse,
 	type DataSummaryResponse,
 	dataDeleteWarning,
+	defaultBackupDir,
+	deleteConfirmPrompt,
 	formatDataDeleteSummary,
 	matchesDeleteConfirmation,
+	parseBackupChoice,
+	parseYesNoDefaultNo,
 	totalDeletedCount,
 } from "./data-delete.js";
 import { getApiUrl, getLabUrl, parseEnvName, setEnv } from "./env.js";
@@ -516,14 +520,43 @@ dataCommand
 					`/data/${encodeURIComponent(configId)}/summary`,
 					{ method: "GET" },
 				)) as DataSummaryResponse;
-				if (totalDeletedCount(summary.counts) === 0) {
+				const total = totalDeletedCount(summary.counts);
+				if (total === 0) {
 					console.log(formatDataDeleteSummary(configId, summary.counts));
 					return;
 				}
 				console.log(dataDeleteWarning(configId, summary));
-				const reply = await promptLine(
-					`Type ${configId} to confirm deletion (Enter to abort):`,
+				console.log();
+
+				const backupDir = defaultBackupDir(configId);
+				const backupChoice = parseBackupChoice(
+					await promptLine(
+						`Save a local JSON backup to ${backupDir} before deleting? (Y/n)`,
+					),
 				);
+				if (backupChoice === "abort") {
+					console.log("Deletion aborted");
+					process.exitCode = 1;
+					return;
+				}
+				if (backupChoice === "backup") {
+					await exportData(configId, { format: "json", out: backupDir });
+					console.log();
+				} else {
+					const alreadyExported = parseYesNoDefaultNo(
+						await promptLine(
+							"Have you already exported this data elsewhere? (y/N)",
+						),
+					);
+					if (!alreadyExported) {
+						console.log(`Export first with: pairit data export ${configId}`);
+						console.log("Deletion aborted");
+						process.exitCode = 1;
+						return;
+					}
+				}
+
+				const reply = await promptLine(deleteConfirmPrompt(configId, total));
 				if (!matchesDeleteConfirmation(reply, configId)) {
 					console.log("Deletion aborted");
 					process.exitCode = 1;

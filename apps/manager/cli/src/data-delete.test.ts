@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import {
 	dataDeleteWarning,
+	defaultBackupDir,
+	deleteConfirmPrompt,
 	formatDataDeleteSummary,
 	matchesDeleteConfirmation,
+	parseBackupChoice,
+	parseYesNoDefaultNo,
 	totalDeletedCount,
 } from "./data-delete";
 
@@ -23,9 +27,48 @@ describe("data-delete CLI helpers", () => {
 		expect(matchesDeleteConfirmation(null, "my-study-abc123")).toBe(false);
 	});
 
-	test("warning mentions export and config delete", () => {
+	test("parseBackupChoice defaults to backup on Enter and aborts on EOF or invalid text", () => {
+		expect(parseBackupChoice("")).toBe("backup");
+		expect(parseBackupChoice("  ")).toBe("backup");
+		expect(parseBackupChoice("y")).toBe("backup");
+		expect(parseBackupChoice("YES")).toBe("backup");
+		expect(parseBackupChoice("n")).toBe("skip");
+		expect(parseBackupChoice("No")).toBe("skip");
+		expect(parseBackupChoice(null)).toBe("abort");
+		expect(parseBackupChoice("maybe")).toBe("abort");
+	});
+
+	test("parseYesNoDefaultNo defaults to false on Enter, EOF, or other text", () => {
+		expect(parseYesNoDefaultNo("y")).toBe(true);
+		expect(parseYesNoDefaultNo("YES")).toBe(true);
+		expect(parseYesNoDefaultNo("")).toBe(false);
+		expect(parseYesNoDefaultNo("n")).toBe(false);
+		expect(parseYesNoDefaultNo("no")).toBe(false);
+		expect(parseYesNoDefaultNo(null)).toBe(false);
+		expect(parseYesNoDefaultNo("yep")).toBe(false);
+	});
+
+	test("defaultBackupDir creates a safe UTC timestamped path", () => {
+		const now = new Date("2026-11-29T17:05:09.000Z");
+		expect(defaultBackupDir("study-abc123", now)).toBe(
+			"./study-abc123-backup-20261129-170509",
+		);
+		expect(defaultBackupDir("../weird/id", now)).toBe(
+			"./.._weird_id-backup-20261129-170509",
+		);
+	});
+
+	test("deleteConfirmPrompt pluralizes record count", () => {
+		expect(deleteConfirmPrompt("study-1", 1)).toBe(
+			"Type study-1 to permanently delete 1 record (Enter to abort):",
+		);
+		expect(deleteConfirmPrompt("study-1", 42)).toBe(
+			"Type study-1 to permanently delete 42 records (Enter to abort):",
+		);
+	});
+
+	test("warning mentions config delete and permanence", () => {
 		const text = dataDeleteWarning("study-123");
-		expect(text).toContain("pairit data export study-123");
 		expect(text).toContain("pairit config delete study-123");
 		expect(text).toContain("permanently deletes");
 	});
@@ -50,7 +93,7 @@ describe("data-delete CLI helpers", () => {
 		expect(text).toContain(
 			"⚠ WARNING: 3 active sessions updated in the last 15 minutes",
 		);
-		expect(text).toContain("pairit data export study-123");
+		expect(text).toContain("pairit config delete study-123");
 	});
 
 	test("warning omits live-session alert when no sessions are active", () => {

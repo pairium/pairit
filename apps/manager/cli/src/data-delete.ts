@@ -24,6 +24,8 @@ export type DataDeleteResponse = {
 	deleted: DataDeleteCounts;
 };
 
+export type BackupChoice = "backup" | "skip" | "abort";
+
 function formatCountLines(counts: DataDeleteCounts): string[] {
 	return [
 		`  sessions: ${counts.sessions}`,
@@ -60,11 +62,49 @@ export function dataDeleteWarning(
 			"(sessions, events, chat messages, groups, workspaces, and timers).",
 		);
 	}
-	lines.push(`Export your data first with: pairit data export ${configId}`);
 	lines.push(
 		`The config itself is kept until you run: pairit config delete ${configId}`,
 	);
 	return lines.join("\n");
+}
+
+/** Default local folder for the pre-delete JSON backup. */
+export function defaultBackupDir(
+	configId: string,
+	now: Date = new Date(),
+): string {
+	const safeId = configId.replace(/[^a-zA-Z0-9._-]/g, "_");
+	const pad = (n: number) => String(n).padStart(2, "0");
+	const stamp = [
+		now.getUTCFullYear(),
+		pad(now.getUTCMonth() + 1),
+		pad(now.getUTCDate()),
+		"-",
+		pad(now.getUTCHours()),
+		pad(now.getUTCMinutes()),
+		pad(now.getUTCSeconds()),
+	].join("");
+	return `./${safeId}-backup-${stamp}`;
+}
+
+/** Parses a (Y/n) backup prompt. Empty/y/yes -> backup, n/no -> skip, EOF/other -> abort. */
+export function parseBackupChoice(input: string | null): BackupChoice {
+	if (input === null) return "abort";
+	const normalized = input.trim().toLowerCase();
+	if (normalized === "" || normalized === "y" || normalized === "yes") {
+		return "backup";
+	}
+	if (normalized === "n" || normalized === "no") {
+		return "skip";
+	}
+	return "abort";
+}
+
+/** Parses a (y/N) prompt where empty or anything other than y/yes is false. */
+export function parseYesNoDefaultNo(input: string | null): boolean {
+	if (input === null) return false;
+	const normalized = input.trim().toLowerCase();
+	return normalized === "y" || normalized === "yes";
 }
 
 export function matchesDeleteConfirmation(
@@ -73,6 +113,11 @@ export function matchesDeleteConfirmation(
 ): boolean {
 	if (input === null) return false;
 	return input.trim() === configId;
+}
+
+export function deleteConfirmPrompt(configId: string, total: number): string {
+	const noun = total === 1 ? "record" : "records";
+	return `Type ${configId} to permanently delete ${total} ${noun} (Enter to abort):`;
 }
 
 export function totalDeletedCount(deleted: DataDeleteCounts): number {

@@ -172,11 +172,13 @@ It reports an error for each session that did not reach an end page (with the pa
 Permanently delete all participant data for a config (sessions, events, chat messages, groups, workspace documents, workspace updates, and timers) after exporting it—for example, to satisfy IRB data-retention or de-identification requirements:
 
 ```bash
-pairit data delete <configId>            # Previews counts + activity, then prompts for <configId>
-pairit data delete <configId> --force    # Skip confirmation prompt (for scripts)
+pairit data delete <configId>            # Interactive: preview, optional local JSON backup, confirm
+pairit data delete <configId> --force    # Skip prompts and delete immediately (for scripts)
 ```
 
-- Before deleting, the CLI displays per-collection counts and recent session activity (warning if any sessions were active in the last 15 minutes), then requires typing `<configId>` verbatim (pressing Enter aborts with a non-zero exit code).
+- Before deleting, the CLI displays per-collection counts and recent session activity (warning if any sessions were active in the last 15 minutes).
+- It offers to save a local lossless JSON backup first (`Y/n`, default `Y`); if you skip the backup, it asks you to confirm you already exported the data (`y/N`, default `N`).
+- Finally, it requires typing `<configId>` verbatim (pressing Enter or Ctrl-D aborts with a non-zero exit code).
 - Only the owner of `<configId>` can delete its data.
 - The config itself and its revision history are kept so you can still inspect them or take down the link separately with `pairit config delete <configId>`.
 - Always run `pairit data delete <configId>` **before** `pairit config delete <configId>`: deleting the config removes only the config definition and leaves participant records behind, after which `data export` and `data delete` can no longer verify ownership.

@@ -22,7 +22,7 @@ Merged, but not released yet.
 
 ### CLI
 
-- Added `pairit data delete <configId>` (previews counts and recent activity, prompts for `<configId>` to confirm, or `--force` to skip) to permanently purge participant records for a study after exporting.
+- Added `pairit data delete <configId>` (previews counts and recent activity, offers a local JSON backup or export confirmation, and requires typing `<configId>` to confirm; `--force` skips prompts) to permanently purge participant records for a study after exporting.
 
 ## CLI 0.3.13
 
