@@ -20,10 +20,11 @@ Pairit is a platform for running human‑AI experiments. Author a single YAML fi
 - [Components](components.md) - Survey, chat, HTML, and more
 - [Concepts](concepts.md) - Flow logic, state, randomization
 - [CLI](cli.md) - Commands and data export
+- [Research](research.md) - Paper, citation formats, and studies using Pairit
 
 ### Cite Pairit
 
-If you use Pairit in your research, please cite [our paper](https://arxiv.org/abs/2609.09789):
+If you use Pairit in your research, please cite [our paper](https://arxiv.org/abs/2609.09789) (see [Research](research.md) for APA format and listing your study):
 
 ```bibtex
 @misc{ju2026pairit,
