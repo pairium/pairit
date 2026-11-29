@@ -167,11 +167,34 @@ pairit data audit <configId> --config study.yaml --require-state treatment,choic
 
 It reports an error for each session that did not reach an end page (with the page it stopped on), each required survey answer that was not saved, and each missing `--require-state` key. It warns about groups where only some members finished, and about sessions that span config revisions. It exits with status 1 if there are errors.
 
+### Delete study data
+
+Permanently delete all participant data for a config (sessions, events, chat messages, groups, workspace documents, workspace updates, and timers) after exporting it—for example, to satisfy IRB data-retention or de-identification requirements:
+
+```bash
+pairit data delete <configId>            # Interactive: preview, optional local JSON backup, confirm
+pairit data delete <configId> --force    # Skip prompts and delete immediately (for scripts)
+```
+
+- Before deleting, the CLI displays per-collection counts and recent session activity (warning if any sessions were active in the last 15 minutes).
+- It offers to save a local lossless JSON backup first (`Y/n`, default `Y`); if you skip the backup, it asks you to confirm you already exported the data (`y/N`, default `N`).
+- Finally, it requires typing `<configId>` verbatim (pressing Enter or Ctrl-D aborts with a non-zero exit code).
+- Only the owner of `<configId>` can delete its data.
+- The config itself and its revision history are kept so you can still inspect them or take down the link separately with `pairit config delete <configId>`.
+- Always run `pairit data delete <configId>` **before** `pairit config delete <configId>`: deleting the config removes only the config definition and leaves participant records behind, after which `data export` and `data delete` can no longer verify ownership.
+
+See [IRB and Data Privacy](guides/irb-and-data-privacy.md) for data storage, encryption, and protocol boilerplate.
+
 ## Database layout (MongoDB)
 
 Published configs live in the `configs` collection (keyed by `configId`) with `name`, `revision`, metadata and a checksum. Each revision's compiled config is kept in `config_revisions` (keyed by `configId` + `revision`). Runs create:
-- `sessions` documents (keyed by `id`) → `{ configId, config, currentPageId, session_state, endedAt?, createdAt, updatedAt, userId?, configRevision, configChecksum, labVersion, labRevision }`
-- `events` documents → `{ sessionId, configId, pageId, componentType, componentId, type, timestamp, data, createdAt }`
+
+- `sessions` — participant sessions (`id`, `configId`, `config`, `currentPageId`, `session_state`, `prolific?`, `endedAt?`, `createdAt`, `updatedAt`, `userId?`, `configRevision`, `configChecksum`, `labVersion`, `labRevision`)
+- `events` — component and page events (`sessionId`, `configId`, `pageId`, `componentType`, `componentId`, `type`, `timestamp`, `data`, `createdAt`)
+- `chat_messages` — group and agent chat messages (`configId`, `groupId`, `senderId`, `senderType`, `content`, `createdAt`)
+- `groups` — multi-participant matchmaking groups (`groupId`, `configId`, `memberSessionIds`, `matchedAt`)
+- `workspace_documents` and `workspace_updates` — collaborative workspace snapshots and edit history (`configId`, `groupId`)
+- `timers` — server-backed countdown deadlines (`configId`, `scopeKey`, `timerKey`, `startedAt`, `expiresAt`)
 
 Use `pairit config get <configId>` to download a compiled config snapshot for auditing or debugging (where supported). Media objects live in the configured storage backend (local filesystem for dev, Google Cloud Storage in prod); `pairit media *` commands proxy uploads and deletes via the manager service so the CLI never requires direct GCP credentials. Public media uploads should use the stable asset URL returned by the manager service, not a temporary signed read URL.
 

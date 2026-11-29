@@ -213,6 +213,7 @@ export async function ensureIndexes(): Promise<void> {
 	await database
 		.collection("timers")
 		.createIndex({ scopeKey: 1, timerKey: 1 }, { unique: true });
+	await database.collection("timers").createIndex({ configId: 1 });
 
 	console.log("[DB] All indexes ensured");
 }

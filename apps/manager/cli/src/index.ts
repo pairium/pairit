@@ -16,6 +16,18 @@ import { auditData, filterSessions } from "./audit.js";
 import { getAuthHeaders, login } from "./auth.js";
 import { lintChats } from "./chat-lint.js";
 import { escapeCsvValue } from "./csv.js";
+import {
+	type DataDeleteResponse,
+	type DataSummaryResponse,
+	dataDeleteWarning,
+	defaultBackupDir,
+	deleteConfirmPrompt,
+	formatDataDeleteSummary,
+	matchesDeleteConfirmation,
+	parseBackupChoice,
+	parseYesNoDefaultNo,
+	totalDeletedCount,
+} from "./data-delete.js";
 import { getApiUrl, getLabUrl, parseEnvName, setEnv } from "./env.js";
 import { lintGroupView } from "./group-lint.js";
 import {
@@ -444,7 +456,7 @@ mediaCommand
 
 const dataCommand = program
 	.command("data")
-	.description("Export experiment data");
+	.description("Export, audit, and delete experiment data");
 
 dataCommand
 	.command("export")
@@ -484,6 +496,81 @@ dataCommand
 			await auditCommand(configId, options);
 		} catch (error) {
 			reportCliError("Audit failed", error);
+		}
+	});
+
+dataCommand
+	.command("delete")
+	.argument("<configId>", "Config ID whose participant data to delete")
+	.option("--force", "Skip confirmation")
+	.description(
+		"Permanently delete all participant data for a config (keeps the config itself)",
+	)
+	.action(async (configId: string, options: DataDeleteOptions) => {
+		try {
+			if (!options.force) {
+				if (!process.stdin.isTTY) {
+					console.error(
+						"Cannot prompt for confirmation without an interactive terminal. Re-run with --force to skip confirmation.",
+					);
+					process.exitCode = 1;
+					return;
+				}
+				const summary = (await callFunctions(
+					`/data/${encodeURIComponent(configId)}/summary`,
+					{ method: "GET" },
+				)) as DataSummaryResponse;
+				const total = totalDeletedCount(summary.counts);
+				if (total === 0) {
+					console.log(formatDataDeleteSummary(configId, summary.counts));
+					return;
+				}
+				console.log(dataDeleteWarning(configId, summary));
+				console.log();
+
+				const backupDir = defaultBackupDir(configId);
+				const backupChoice = parseBackupChoice(
+					await promptLine(
+						`Save a local JSON backup to ${backupDir} before deleting? (Y/n)`,
+					),
+				);
+				if (backupChoice === "abort") {
+					console.log("Deletion aborted");
+					process.exitCode = 1;
+					return;
+				}
+				if (backupChoice === "backup") {
+					await exportData(configId, { format: "json", out: backupDir });
+					console.log();
+				} else {
+					const alreadyExported = parseYesNoDefaultNo(
+						await promptLine(
+							"Have you already exported this data elsewhere? (y/N)",
+						),
+					);
+					if (!alreadyExported) {
+						console.log(`Export first with: pairit data export ${configId}`);
+						console.log("Deletion aborted");
+						process.exitCode = 1;
+						return;
+					}
+				}
+
+				const reply = await promptLine(deleteConfirmPrompt(configId, total));
+				if (!matchesDeleteConfirmation(reply, configId)) {
+					console.log("Deletion aborted");
+					process.exitCode = 1;
+					return;
+				}
+			}
+
+			const response = (await callFunctions(
+				`/data/${encodeURIComponent(configId)}`,
+				{ method: "DELETE" },
+			)) as DataDeleteResponse;
+			console.log(formatDataDeleteSummary(configId, response.deleted));
+		} catch (error) {
+			reportCliError("Data delete failed", error);
 		}
 	});
 
@@ -640,6 +727,10 @@ type UploadResponse = {
 };
 
 type DeleteOptions = {
+	force?: boolean;
+};
+
+type DataDeleteOptions = {
 	force?: boolean;
 };
 
@@ -1165,17 +1256,35 @@ function getInlineMediaLimit(): number {
 	return 5 * 1024 * 1024;
 }
 
-async function promptConfirm(prompt: string): Promise<boolean> {
+async function promptLine(prompt: string): Promise<string | null> {
 	process.stdout.write(`${prompt} `);
 	return new Promise((resolve) => {
-		process.stdin.setEncoding("utf8");
-		process.stdin.resume();
-		process.stdin.once("data", (data) => {
-			const input = data.toString().trim().toLowerCase();
-			resolve(input === "y" || input === "yes");
-			process.stdin.pause();
-		});
+		const stdin = process.stdin;
+		stdin.setEncoding("utf8");
+		const cleanup = () => {
+			stdin.off("data", onData);
+			stdin.off("end", onEnd);
+			stdin.pause();
+		};
+		const onData = (data: string | Buffer) => {
+			cleanup();
+			resolve(data.toString().trim());
+		};
+		const onEnd = () => {
+			cleanup();
+			resolve(null);
+		};
+		stdin.once("data", onData);
+		stdin.once("end", onEnd);
+		stdin.resume();
 	});
+}
+
+async function promptConfirm(prompt: string): Promise<boolean> {
+	const reply = await promptLine(prompt);
+	if (reply === null) return false;
+	const input = reply.toLowerCase();
+	return input === "y" || input === "yes";
 }
 
 function reportCliError(prefix: string, error: unknown) {
