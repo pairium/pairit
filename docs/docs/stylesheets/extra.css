@@ -19,6 +19,17 @@ code {
   max-width: 100%;
 }
 
+/* Wrap plain-text blocks (e.g. APA citations) and reserve space for the top-right copy button */
+article .language-text.codehilite pre {
+  padding-right: 3rem;
+}
+
+article .language-text.codehilite pre,
+article .language-text.codehilite code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Examples page: highlight the row a link points to */
 tr:has(:target) {
   box-shadow: inset 3px 0 0 var(--foreground, #18181b);
