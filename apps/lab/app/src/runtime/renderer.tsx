@@ -16,19 +16,22 @@ import {
 } from "./registry";
 import type { ButtonAction, ComponentInstance, Page } from "./types";
 
-// A chat or html embed (including a custom workspace renderer) in a split
-// column fills the column: it drops its fixed height and its own border,
-// and cancels the column padding to sit flush with the card edges.
+// Each split column scrolls independently when its content is taller than the
+// column. A chat, html embed (including a custom workspace renderer), or
+// freeform workspace fills the remaining column height and scrolls internally,
+// while other components keep their natural height and scroll with the column.
 const SPLIT_COLUMN_CLASS = [
-	"flex h-full flex-col gap-4 p-4",
-	"[&>[data-chat]]:h-auto [&>[data-chat]]:min-h-0 [&>[data-chat]]:flex-1",
+	"flex h-full flex-col gap-4 overflow-y-auto p-4",
+	"[&>:not([data-chat]):not([data-html]):not([data-workspace])]:shrink-0",
+	"[&>[data-chat]]:h-auto [&>[data-chat]]:min-h-[min(16rem,100%)] [&>[data-chat]]:flex-1",
 	"[&>[data-chat]]:-mx-4 [&>[data-chat]]:rounded-none [&>[data-chat]]:border-0",
 	"[&>[data-chat]:first-child]:-mt-4 [&>[data-chat]:last-child]:-mb-4",
-	"[&>[data-html]]:min-h-0 [&>[data-html]]:flex-1 [&>[data-html]]:-mx-4",
+	"[&>[data-html]]:min-h-[min(16rem,100%)] [&>[data-html]]:flex-1 [&>[data-html]]:-mx-4",
 	"[&>[data-html]:first-child]:-mt-4 [&>[data-html]:last-child]:-mb-4",
 	"[&>[data-html]_iframe]:h-auto [&>[data-html]_iframe]:min-h-0 [&>[data-html]_iframe]:flex-1",
 	"[&>[data-html]_iframe]:rounded-none [&>[data-html]_iframe]:border-0",
 	"[&>[data-html]>p]:px-4 [&>[data-html]:last-child>p]:pb-3",
+	"[&>[data-workspace]]:min-h-[min(16rem,100%)]",
 ].join(" ");
 
 function isComponentVisible(
@@ -209,7 +212,7 @@ export function PageRenderer({
 			<div key={page.id} className="page-enter flex justify-center">
 				<div className="w-full max-w-7xl space-y-4">
 					<div
-						className={`grid ${splitHeightClass} grid-cols-2 gap-4`}
+						className={`grid ${splitHeightClass} grid-cols-2 grid-rows-1 gap-4`}
 						style={
 							customHeight !== null
 								? ({ "--split-height": `${customHeight}px` } as CSSProperties)
