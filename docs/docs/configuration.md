@@ -102,6 +102,8 @@ pages:
               action: { type: go_to, target: thanks }
 ```
 
+Each column scrolls independently when its content is taller than the column height, so long briefs or surveys in one column can scroll while the other column stays in view.
+
 `column` has no effect on pages without `layout: split`.
 
 Example page:
