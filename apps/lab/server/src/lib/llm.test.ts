@@ -206,6 +206,9 @@ describe("createSafeLlmFetch SSRF guard", () => {
 		await expect(
 			safeFetch("https://rebind.example.com/v1/messages"),
 		).rejects.toThrow(/non-public IP/);
+		await expect(
+			safeFetch("https://user:pass@rebind.example.com/v1/messages"),
+		).rejects.toThrow(/credentials/);
 		expect(called).toBe(false);
 	});
 

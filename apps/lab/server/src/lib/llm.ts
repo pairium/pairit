@@ -123,7 +123,12 @@ export function createSafeLlmFetch(
 			throw new Error(`Refused LLM request to invalid URL: "${rawUrl}".`);
 		}
 
-		// Validate scheme, absence of credentials, and host allow/block rules.
+		if (parsed.username || parsed.password) {
+			throw new Error(
+				"Refused LLM request: URL must not include embedded credentials.",
+			);
+		}
+		// Validate scheme and host allow/block rules.
 		validateLlmBaseUrl(`${parsed.origin}${parsed.pathname}`, {
 			allowLocalHttp,
 		});

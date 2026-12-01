@@ -19,8 +19,8 @@ export type WorkspaceToolContext = {
 	agentId: string;
 	model: string;
 	provider?: Provider;
-	/** True when the provider uses a custom base URL rather than the vendor default. */
-	customBaseUrl?: boolean;
+	/** Skip OpenAI's Responses-only apply_patch tool (used for custom OpenAI endpoints or Chat Completions mode). */
+	disableApplyPatch?: boolean;
 	canEdit: boolean;
 	sessionId: string;
 	configId: string;
@@ -48,7 +48,7 @@ export function workspacePromptLine(context: WorkspaceToolContext): string {
  */
 function usesApplyPatch(context: WorkspaceToolContext): boolean {
 	return (
-		!context.customBaseUrl &&
+		!context.disableApplyPatch &&
 		resolveProvider({ model: context.model, provider: context.provider }) ===
 			"openai" &&
 		/^gpt-(5\.[1-9]|[6-9])/.test(context.model)
