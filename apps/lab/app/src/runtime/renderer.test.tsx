@@ -121,6 +121,8 @@ describe("PageRenderer split layout", () => {
 			<PageRenderer page={page} onAction={vi.fn()} />,
 		);
 
+		const grid = container.querySelector(".grid") as HTMLElement;
+		expect(grid.className).toContain("grid-rows-1");
 		const columns = container.querySelectorAll(".grid > div > div");
 		expect(columns).toHaveLength(2);
 		for (const column of columns) {
@@ -128,6 +130,15 @@ describe("PageRenderer split layout", () => {
 			expect(column.className).not.toContain("overflow-x-hidden");
 			expect(column.className).toContain(
 				"[&>:not([data-chat]):not([data-html]):not([data-workspace])]:shrink-0",
+			);
+			expect(column.className).toContain(
+				"[&>[data-chat]]:min-h-[min(16rem,100%)]",
+			);
+			expect(column.className).toContain(
+				"[&>[data-html]]:min-h-[min(16rem,100%)]",
+			);
+			expect(column.className).toContain(
+				"[&>[data-workspace]]:min-h-[min(16rem,100%)]",
 			);
 		}
 	});

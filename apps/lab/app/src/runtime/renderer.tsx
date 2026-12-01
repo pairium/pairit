@@ -23,14 +23,15 @@ import type { ButtonAction, ComponentInstance, Page } from "./types";
 const SPLIT_COLUMN_CLASS = [
 	"flex h-full flex-col gap-4 overflow-y-auto p-4",
 	"[&>:not([data-chat]):not([data-html]):not([data-workspace])]:shrink-0",
-	"[&>[data-chat]]:h-auto [&>[data-chat]]:min-h-0 [&>[data-chat]]:flex-1",
+	"[&>[data-chat]]:h-auto [&>[data-chat]]:min-h-[min(16rem,100%)] [&>[data-chat]]:flex-1",
 	"[&>[data-chat]]:-mx-4 [&>[data-chat]]:rounded-none [&>[data-chat]]:border-0",
 	"[&>[data-chat]:first-child]:-mt-4 [&>[data-chat]:last-child]:-mb-4",
-	"[&>[data-html]]:min-h-0 [&>[data-html]]:flex-1 [&>[data-html]]:-mx-4",
+	"[&>[data-html]]:min-h-[min(16rem,100%)] [&>[data-html]]:flex-1 [&>[data-html]]:-mx-4",
 	"[&>[data-html]:first-child]:-mt-4 [&>[data-html]:last-child]:-mb-4",
 	"[&>[data-html]_iframe]:h-auto [&>[data-html]_iframe]:min-h-0 [&>[data-html]_iframe]:flex-1",
 	"[&>[data-html]_iframe]:rounded-none [&>[data-html]_iframe]:border-0",
 	"[&>[data-html]>p]:px-4 [&>[data-html]:last-child>p]:pb-3",
+	"[&>[data-workspace]]:min-h-[min(16rem,100%)]",
 ].join(" ");
 
 function isComponentVisible(
