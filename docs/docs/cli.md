@@ -63,6 +63,37 @@ If a config includes AI agents, upload the required provider key with that confi
 - Agent runs do not fall back to a shared platform API key
 - If the required provider key is missing, the agent run fails
 
+### Custom LLM endpoints (gateways and OpenAI/Anthropic-compatible APIs)
+
+To route a study's agents through a university gateway, proxy, or third-party OpenAI/Anthropic-compatible provider, pass a per-config base URL on `config upload`:
+
+| OpenAI-compatible | Anthropic-compatible | Purpose |
+|---|---|---|
+| `--openai-base-url <url>` | `--anthropic-base-url <url>` | Custom HTTPS API prefix (include `/v1` if required by the gateway) |
+| `--openai-api-mode <chat\|responses>` | `--anthropic-auth-mode <x-api-key\|bearer>` | Wire protocol (`chat` default with custom OpenAI URL) / auth header (`x-api-key` default) |
+| `--clear-openai-base-url` | `--clear-anthropic-base-url` | Remove the custom endpoint and revert to the vendor default |
+
+Examples:
+
+```zsh
+# University Anthropic-compatible gateway (e.g. with Bearer token auth)
+pairit config upload exp.yaml \
+  --anthropic-api-key-env GATEWAY_KEY \
+  --anthropic-base-url https://gateway.example.edu/anthropic/v1 \
+  --anthropic-auth-mode bearer
+
+# OpenAI-compatible gateway (OpenRouter, LiteLLM, vLLM, university proxy)
+pairit config upload exp.yaml \
+  --openai-api-key-env GATEWAY_KEY \
+  --openai-base-url https://openrouter.ai/api/v1
+```
+
+Notes:
+- Pairit appends `/messages` to Anthropic base URLs and `/chat/completions` (or `/responses`) to OpenAI base URLs. Include `/v1` in the base URL if your gateway expects `/v1/messages` or `/v1/chat/completions`.
+- Custom OpenAI-compatible endpoints default to Chat Completions (`chat`) and use standard JSON-schema workspace tools; pass `--openai-api-mode responses` if your gateway supports the OpenAI Responses API.
+- Base URLs must use `https://` and resolve to public internet addresses (private networks, loopback, and cloud metadata endpoints are blocked; `http://localhost` is allowed only in local development).
+- For non-standard gateway model IDs (e.g. `us.anthropic.claude-sonnet-4` or `anthropic/claude-sonnet-4` routed via an OpenAI-compatible proxy), set `provider: anthropic` or `provider: openai` on the agent in your YAML config.
+
 Coming soon
 
 ```zsh

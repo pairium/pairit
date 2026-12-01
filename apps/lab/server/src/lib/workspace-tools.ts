@@ -10,7 +10,7 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { openai } from "@ai-sdk/openai";
 import { jsonSchema, type ToolSet, tool } from "ai";
 import { getEventsCollection } from "./db";
-import { inferProvider } from "./llm";
+import { type Provider, resolveProvider } from "./llm";
 import { editWorkspace, readWorkspace, type Workspace } from "./workspace";
 import { EditError, type WorkspaceEdit } from "./workspace-edit";
 
@@ -18,6 +18,9 @@ export type WorkspaceToolContext = {
 	workspace: Workspace;
 	agentId: string;
 	model: string;
+	provider?: Provider;
+	/** True when the provider uses a custom base URL rather than the vendor default. */
+	customBaseUrl?: boolean;
 	canEdit: boolean;
 	sessionId: string;
 	configId: string;
@@ -38,16 +41,26 @@ export function workspacePromptLine(context: WorkspaceToolContext): string {
 	return `You share a file, ${file} (${length} characters), with the participants. ${access} Participants may edit it while you work, so view it again if an edit is refused.`;
 }
 
-/** OpenAI models trained on apply_patch: GPT-5.1 and later. */
-function usesApplyPatch(model: string): boolean {
+/**
+ * OpenAI models trained on apply_patch: GPT-5.1 and later on OpenAI's default
+ * Responses API. Custom OpenAI-compatible gateways use Chat Completions and
+ * standard JSON-schema tools instead.
+ */
+function usesApplyPatch(context: WorkspaceToolContext): boolean {
 	return (
-		inferProvider(model) === "openai" && /^gpt-(5\.[1-9]|[6-9])/.test(model)
+		!context.customBaseUrl &&
+		resolveProvider({ model: context.model, provider: context.provider }) ===
+			"openai" &&
+		/^gpt-(5\.[1-9]|[6-9])/.test(context.model)
 	);
 }
 
 export function buildWorkspaceTools(context: WorkspaceToolContext): ToolSet {
 	const file = new WorkspaceFile(context);
-	const provider = inferProvider(context.model);
+	const provider = resolveProvider({
+		model: context.model,
+		provider: context.provider,
+	});
 
 	if (provider === "anthropic") {
 		return {
@@ -92,7 +105,7 @@ export function buildWorkspaceTools(context: WorkspaceToolContext): ToolSet {
 
 	if (!context.canEdit) return { read_workspace: readTool };
 
-	if (usesApplyPatch(context.model)) {
+	if (usesApplyPatch(context)) {
 		return {
 			read_workspace: readTool,
 			apply_patch: openai.tools.applyPatch({

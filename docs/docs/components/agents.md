@@ -57,19 +57,19 @@ Notes:
 
 ## Models
 
-Agents support both OpenAI and Anthropic models. The provider is inferred from the model name:
+Agents support OpenAI, Anthropic, and custom OpenAI-compatible or Anthropic-compatible endpoints (such as university gateways, LiteLLM, or OpenRouter). By default, the provider is inferred from the model name, and you can override it with `provider: openai` or `provider: anthropic` for gateway-prefixed model IDs:
 
-**OpenAI models** (requires a per-config OpenAI key uploaded with `pairit config upload --openai-api-key ...`):
+**OpenAI / OpenAI-compatible models** (requires a per-config OpenAI key uploaded with `pairit config upload --openai-api-key-env ...`, and optionally `--openai-base-url ...`):
 - `gpt-6-luna`, `gpt-6-sol`
 - `o1`, `o1-mini`, `o3-mini`
-- Any OpenAI-compatible model
+- Any OpenAI-compatible model (set `provider: openai` if the model ID starts with `claude`)
 
-**Anthropic models** (requires a per-config Anthropic key uploaded with `pairit config upload --anthropic-api-key ...`):
+**Anthropic / Anthropic-compatible models** (requires a per-config Anthropic key uploaded with `pairit config upload --anthropic-api-key-env ...`, and optionally `--anthropic-base-url ...`):
 - `claude-sonnet-4-5-20250929`
 - `claude-haiku-4-5-20251001`
-- Any model starting with `claude`
+- Any model starting with `claude` (or any gateway model ID with `provider: anthropic`)
 
-Provider keys are stored per experiment, encrypted at rest, and resolved by `configId` at runtime. Agent execution does not fall back to a shared platform API key. If the required provider key is missing, the agent run fails.
+Provider keys and custom endpoints are stored per experiment (`configId`) and resolved at runtime—see [Custom LLM endpoints](../cli.md#custom-llm-endpoints-gateways-and-openaianthropic-compatible-apis). Agent execution does not fall back to a shared platform API key. If the required provider key is missing, the agent run fails.
 
 ## Parameters
 
@@ -77,6 +77,7 @@ Provider keys are stored per experiment, encrypted at rest, and resolved by `con
 |-----------|------|---------|-------------|
 | `id` | string | required | Unique identifier for the agent |
 | `model` | string | required | Model name (e.g., `gpt-6-luna`, `claude-sonnet-4-5-20250929`) |
+| `provider` | string | inferred | Optional provider override: `openai` or `anthropic`. Useful for gateway-prefixed model IDs (e.g. `us.anthropic.claude-...` or `anthropic/claude-...` via an OpenAI-compatible proxy). |
 | `system` | string | required | System prompt defining the agent's role and behavior |
 | `avatar` | string | - | Lucide icon name or image URL/path. See [Avatars](#avatars). |
 | `trigger` | string \| object \| array | `every_message` | When to potentially run the agent. See [Triggers](#triggers). |

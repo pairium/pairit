@@ -12,6 +12,7 @@ import {
 	formatActivity,
 	parseDuration,
 } from "./activity.js";
+import { lintAgents } from "./agent-lint.js";
 import { auditData, filterSessions } from "./audit.js";
 import { getAuthHeaders, login } from "./auth.js";
 import { lintChats } from "./chat-lint.js";
@@ -38,6 +39,11 @@ import {
 	inspectHtmlSources,
 	inspectWorkspaceFiles,
 } from "./html-assets.js";
+import {
+	type LlmEndpointOptions,
+	type LlmEndpointsPayload,
+	resolveLlmEndpoints,
+} from "./llm-endpoints.js";
 import {
 	type LlmKeyOptions,
 	type LlmProvider,
@@ -166,6 +172,18 @@ configCommand
 	.option("--openai-api-key-stdin", "Read the OpenAI API key from stdin")
 	.option("--clear-openai-api-key", "Remove the stored OpenAI API key")
 	.option(
+		"--openai-base-url <url>",
+		"Custom OpenAI-compatible API base URL (e.g. https://gateway.example.edu/v1; defaults to Chat Completions)",
+	)
+	.option(
+		"--openai-api-mode <mode>",
+		'OpenAI API mode: "chat" or "responses" (defaults to "chat" with --openai-base-url, "responses" otherwise)',
+	)
+	.option(
+		"--clear-openai-base-url",
+		"Remove the stored custom OpenAI endpoint and revert to default",
+	)
+	.option(
 		"--anthropic-api-key <key>",
 		"Anthropic API key for this experiment (visible in ps and shell history; prefer --anthropic-api-key-env)",
 	)
@@ -175,6 +193,18 @@ configCommand
 	)
 	.option("--anthropic-api-key-stdin", "Read the Anthropic API key from stdin")
 	.option("--clear-anthropic-api-key", "Remove the stored Anthropic API key")
+	.option(
+		"--anthropic-base-url <url>",
+		"Custom Anthropic-compatible API base URL (e.g. https://gateway.example.edu/v1)",
+	)
+	.option(
+		"--anthropic-auth-mode <mode>",
+		'Anthropic auth header: "x-api-key" (default) or "bearer"',
+	)
+	.option(
+		"--clear-anthropic-base-url",
+		"Remove the stored custom Anthropic endpoint and revert to default",
+	)
 	.description("Compile and upload config via Pairit Functions")
 	.action(async (configPath: string, options: UploadOptions) => {
 		try {
@@ -216,6 +246,40 @@ configCommand
 					);
 				} else {
 					console.log(`✓ Cleared the ${provider} key`);
+				}
+			}
+			if (payload.llmEndpoints?.openai) {
+				const stored = result.llmEndpoints?.openai;
+				if (!stored) {
+					console.warn(
+						"⚠ The server did not return the openai endpoint: it may not support custom endpoints yet.",
+					);
+				} else {
+					const mode =
+						stored.apiMode ?? (stored.baseUrl ? "chat" : "responses");
+					const target = stored.baseUrl ?? "default endpoint";
+					console.log(`✓ Configured openai endpoint: ${target} (${mode})`);
+				}
+			}
+			if (payload.llmEndpoints?.anthropic) {
+				const stored = result.llmEndpoints?.anthropic;
+				if (!stored) {
+					console.warn(
+						"⚠ The server did not return the anthropic endpoint: it may not support custom endpoints yet.",
+					);
+				} else {
+					const mode = stored.authMode ?? "x-api-key";
+					const target = stored.baseUrl ?? "default endpoint";
+					console.log(`✓ Configured anthropic endpoint: ${target} (${mode})`);
+				}
+			}
+			for (const provider of payload.clearLlmEndpoints ?? []) {
+				if (result.llmEndpoints?.[provider]) {
+					console.warn(
+						`⚠ The server kept the ${provider} endpoint: it doesn't support clearing endpoints yet.`,
+					);
+				} else {
+					console.log(`✓ Cleared the ${provider} endpoint`);
 				}
 			}
 			if (
@@ -703,11 +767,12 @@ program.parseAsync(process.argv).catch((err) => {
 	process.exit(1);
 });
 
-type UploadOptions = LlmKeyOptions & {
-	name?: string;
-	configId?: string;
-	metadata?: string;
-};
+type UploadOptions = LlmKeyOptions &
+	LlmEndpointOptions & {
+		name?: string;
+		configId?: string;
+		metadata?: string;
+	};
 
 type ListOptions = Record<string, never>;
 
@@ -724,6 +789,7 @@ type UploadResponse = {
 	previousRevision: number | null;
 	previousRevisionSessionCount: number;
 	llmCredentials?: Partial<Record<LlmProvider, boolean>>;
+	llmEndpoints?: LlmEndpointsPayload;
 };
 
 type DeleteOptions = {
@@ -878,6 +944,7 @@ async function lintConfig(configPath: string): Promise<HtmlSourceInfo[]> {
 	errors.push(...lintEndRedirectUrls(config));
 	errors.push(...lintTimers(config));
 	errors.push(...lintChats(config));
+	errors.push(...lintAgents(config));
 
 	if (errors.length) {
 		throw new Error(errors.join(", "));
@@ -991,6 +1058,8 @@ type UploadPayload = {
 		anthropicApiKey?: string;
 	};
 	clearLlmCredentials?: LlmProvider[];
+	llmEndpoints?: LlmEndpointsPayload;
+	clearLlmEndpoints?: LlmProvider[];
 	allowRetake?: boolean;
 	requireAuth?: boolean;
 };
@@ -1009,6 +1078,7 @@ async function buildUploadPayload(
 		...lintRandomization(sourceConfig),
 		...lintTimers(sourceConfig),
 		...lintChats(sourceConfig),
+		...lintAgents(sourceConfig),
 	];
 	if (validationErrors.length) {
 		throw new Error(validationErrors.join(", "));
@@ -1046,6 +1116,7 @@ async function buildUploadPayload(
 		options,
 		{ env: process.env, readStdin: readAllStdin },
 	);
+	const { llmEndpoints, clearLlmEndpoints } = resolveLlmEndpoints(options);
 
 	return {
 		payload: {
@@ -1056,6 +1127,8 @@ async function buildUploadPayload(
 			config: parsed,
 			...(Object.keys(llmCredentials).length > 0 && { llmCredentials }),
 			...(clearLlmCredentials.length > 0 && { clearLlmCredentials }),
+			...(Object.keys(llmEndpoints).length > 0 && { llmEndpoints }),
+			...(clearLlmEndpoints.length > 0 && { clearLlmEndpoints }),
 			allowRetake,
 			...(requireAuth !== undefined && { requireAuth }),
 		},
