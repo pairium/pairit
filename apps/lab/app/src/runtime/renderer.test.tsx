@@ -98,6 +98,39 @@ describe("PageRenderer split layout", () => {
 		expect(customGrid.className).toContain("h-(--split-height)");
 		expect(customGrid.style.getPropertyValue("--split-height")).toBe("960px");
 	});
+
+	test("lets each split column scroll independently without shrinking regular components", () => {
+		const page: Page = {
+			id: "long-brief",
+			layout: "split",
+			components: [
+				{
+					type: "text",
+					column: "left",
+					props: { text: "Long study brief" },
+				},
+				{
+					type: "text",
+					column: "right",
+					props: { text: "Notes" },
+				},
+			],
+		};
+
+		const { container } = render(
+			<PageRenderer page={page} onAction={vi.fn()} />,
+		);
+
+		const columns = container.querySelectorAll(".grid > div > div");
+		expect(columns).toHaveLength(2);
+		for (const column of columns) {
+			expect(column.className).toContain("overflow-y-auto");
+			expect(column.className).not.toContain("overflow-x-hidden");
+			expect(column.className).toContain(
+				"[&>:not([data-chat]):not([data-html]):not([data-workspace])]:shrink-0",
+			);
+		}
+	});
 });
 
 describe("PageRenderer page width", () => {

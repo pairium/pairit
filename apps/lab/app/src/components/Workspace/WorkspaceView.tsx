@@ -130,7 +130,7 @@ function FreeformEditor({
 	}, [text, disabled, preview]);
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col">
+		<div data-workspace className="flex min-h-0 flex-1 flex-col">
 			<div
 				ref={containerRef}
 				data-testid="workspace-editor"

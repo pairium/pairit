@@ -17,7 +17,7 @@ Merged, but not released yet.
 
 ### Platform
 
-- Nothing yet.
+- `layout: split` columns now scroll independently (`overflow-y-auto`), so long briefs, surveys, or structured workspaces in one column can scroll without clipping or scrolling the other column out of view.
 
 ### CLI
 
