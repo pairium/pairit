@@ -23,6 +23,8 @@ Merged, but not released yet.
 
 - Nothing yet.
 
+<!-- last-announced: Platform 2026.12.01 -->
+
 ## Platform 2026.12.01
 
 [Release notes](https://github.com/pairium/pairit/releases/tag/platform-v2026.12.01)
@@ -91,8 +93,6 @@ Merged, but not released yet.
 [Release notes](https://github.com/pairium/pairit/releases/tag/cli-v0.3.11)
 
 - Replaced the deprecated `keytar` keychain dependency with `@napi-rs/keyring`, eliminating the `prebuild-install` deprecation warning on `npm install -g pairit`. Existing logins may require a one-time `pairit login` after upgrading.
-
-<!-- last-announced: Platform 2026.11.25 -->
 
 ## Platform 2026.11.25
 
