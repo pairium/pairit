@@ -90,9 +90,10 @@ pairit config upload exp.yaml \
 
 Notes:
 - Pairit appends `/messages` to Anthropic base URLs and `/chat/completions` (or `/responses`) to OpenAI base URLs. Include `/v1` in the base URL if your gateway expects `/v1/messages` or `/v1/chat/completions`.
-- Custom OpenAI-compatible endpoints default to Chat Completions (`chat`) and use standard JSON-schema workspace tools; pass `--openai-api-mode responses` if your gateway supports the OpenAI Responses API.
-- Base URLs must use `https://` and resolve to public internet addresses (private networks, loopback, and cloud metadata endpoints are blocked; `http://localhost` is allowed only in local development).
-- For non-standard gateway model IDs (e.g. `us.anthropic.claude-sonnet-4` or `anthropic/claude-sonnet-4` routed via an OpenAI-compatible proxy), set `provider: anthropic` or `provider: openai` on the agent in your YAML config.
+- Custom OpenAI-compatible endpoints default to Chat Completions (`chat`); pass `--openai-api-mode responses` if your gateway supports the OpenAI Responses API. Both custom OpenAI and custom Anthropic endpoints fall back to standard JSON-schema workspace tools (`read_workspace`, `edit_workspace`, `write_workspace`) for broad gateway compatibility.
+- Base URLs must use `https://` and resolve to public internet addresses (private networks, single-label internal hostnames, loopback, and cloud metadata endpoints are blocked; `http://localhost` is allowed only in local development).
+- For non-standard gateway model IDs (e.g. `us.anthropic.claude-sonnet-4` on an Anthropic gateway, or `claude-sonnet-4` routed through an OpenAI-compatible proxy), set `provider: anthropic` or `provider: openai` on the agent in your YAML config.
+- `pairit config list` shows any custom endpoints and active modes stored on your configs.
 
 Coming soon
 

@@ -1,4 +1,4 @@
-import type { LlmProvider } from "./llm-keys";
+import type { LlmProvider } from "./llm-keys.js";
 
 export type AnthropicAuthMode = "x-api-key" | "bearer";
 export type OpenAiApiMode = "chat" | "responses";
@@ -130,4 +130,25 @@ export function resolveLlmEndpoints(
 	}
 
 	return { llmEndpoints, clearLlmEndpoints };
+}
+
+/** Compact display summary of configured custom endpoints for `config list`. */
+export function formatLlmEndpointsSummary(
+	endpoints?: LlmEndpointsPayload | null,
+): string {
+	if (!endpoints) return "";
+	const parts: string[] = [];
+	if (endpoints.openai) {
+		const target = endpoints.openai.baseUrl ?? "default";
+		const mode =
+			endpoints.openai.apiMode ??
+			(endpoints.openai.baseUrl ? "chat" : "responses");
+		parts.push(`openai=${target}(${mode})`);
+	}
+	if (endpoints.anthropic) {
+		const target = endpoints.anthropic.baseUrl ?? "default";
+		const mode = endpoints.anthropic.authMode ?? "x-api-key";
+		parts.push(`anthropic=${target}(${mode})`);
+	}
+	return parts.join(", ");
 }

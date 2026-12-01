@@ -78,7 +78,34 @@ describe("buildWorkspaceTools", () => {
 			workspace: fakeWorkspace,
 			agentId: "a",
 			model: "gpt-5.2",
-			disableApplyPatch: true,
+			useStandardTools: true,
+			canEdit: true,
+			sessionId: "s1",
+			configId: "c1",
+		});
+		expect(Object.keys(customTools).sort()).toEqual([
+			"edit_workspace",
+			"read_workspace",
+			"write_workspace",
+		]);
+	});
+
+	test("uses text_editor on default Anthropic but falls back to JSON tools on custom Anthropic gateways", () => {
+		const defaultTools = buildWorkspaceTools({
+			workspace: fakeWorkspace,
+			agentId: "a",
+			model: "claude-sonnet-4",
+			canEdit: true,
+			sessionId: "s1",
+			configId: "c1",
+		});
+		expect(Object.keys(defaultTools)).toEqual(["str_replace_based_edit_tool"]);
+
+		const customTools = buildWorkspaceTools({
+			workspace: fakeWorkspace,
+			agentId: "a",
+			model: "claude-sonnet-4",
+			useStandardTools: true,
 			canEdit: true,
 			sessionId: "s1",
 			configId: "c1",
@@ -96,7 +123,7 @@ describe("buildWorkspaceTools", () => {
 			agentId: "a",
 			model: "claude-sonnet-4",
 			provider: "openai",
-			disableApplyPatch: true,
+			useStandardTools: true,
 			canEdit: true,
 			sessionId: "s1",
 			configId: "c1",

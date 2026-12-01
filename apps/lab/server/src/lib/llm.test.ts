@@ -192,7 +192,7 @@ describe("custom LLM endpoints in streamAgentResponse", () => {
 });
 
 describe("createSafeLlmFetch SSRF guard", () => {
-	test("blocks DNS rebinding to private or metadata IPs", async () => {
+	test("blocks private/metadata DNS resolution and embedded URL credentials", async () => {
 		let called = false;
 		const safeFetch = createSafeLlmFetch({
 			allowLocalHttp: false,
@@ -204,12 +204,85 @@ describe("createSafeLlmFetch SSRF guard", () => {
 		});
 
 		await expect(
-			safeFetch("https://rebind.example.com/v1/messages"),
+			safeFetch("https://private.example.com/v1/messages"),
 		).rejects.toThrow(/non-public IP/);
 		await expect(
-			safeFetch("https://user:pass@rebind.example.com/v1/messages"),
+			safeFetch("https://user:pass@private.example.com/v1/messages"),
 		).rejects.toThrow(/credentials/);
 		expect(called).toBe(false);
+	});
+
+	test("blocks mixed public+private DNS, empty DNS, and private IPv6 records", async () => {
+		const neverFetch = (async () => {
+			throw new Error("should not call fetch");
+		}) as unknown as typeof fetch;
+
+		const mixed = createSafeLlmFetch({
+			allowLocalHttp: false,
+			lookup: async () => [
+				{ address: "104.18.1.1", family: 4 },
+				{ address: "10.0.0.5", family: 4 },
+			],
+			baseFetch: neverFetch,
+		});
+		await expect(
+			mixed("https://mixed.example.com/v1/messages"),
+		).rejects.toThrow(/non-public IP/);
+
+		const empty = createSafeLlmFetch({
+			allowLocalHttp: false,
+			lookup: async () => [],
+			baseFetch: neverFetch,
+		});
+		await expect(
+			empty("https://empty.example.com/v1/messages"),
+		).rejects.toThrow(/no records/);
+
+		for (const addr of ["::1", "fd00::1", "::ffff:169.254.169.254"]) {
+			const v6 = createSafeLlmFetch({
+				allowLocalHttp: false,
+				lookup: async () => [{ address: addr, family: 6 }],
+				baseFetch: neverFetch,
+			});
+			await expect(v6("https://v6.example.com/v1/messages")).rejects.toThrow(
+				/non-public IP/,
+			);
+		}
+	});
+
+	test("allows local HTTP only when allowLocalHttp is true and supports URL/Request inputs", async () => {
+		const seenUrls: string[] = [];
+		const okFetch = (async (input: RequestInfo | URL) => {
+			seenUrls.push(
+				typeof input === "string"
+					? input
+					: input instanceof URL
+						? input.toString()
+						: input.url,
+			);
+			return new Response("ok");
+		}) as unknown as typeof fetch;
+
+		const devFetch = createSafeLlmFetch({
+			allowLocalHttp: true,
+			lookup: async () => [{ address: "104.18.1.1", family: 4 }],
+			baseFetch: okFetch,
+		});
+		await devFetch(new URL("http://localhost:11434/v1/chat/completions"));
+		await devFetch(new Request("https://gateway.example.edu/v1/messages"));
+		expect(seenUrls).toEqual([
+			"http://localhost:11434/v1/chat/completions",
+			"https://gateway.example.edu/v1/messages",
+		]);
+
+		const prodFetch = createSafeLlmFetch({
+			allowLocalHttp: false,
+			lookup: async () => [{ address: "127.0.0.1", family: 4 }],
+			baseFetch: okFetch,
+		});
+		await expect(
+			prodFetch("http://localhost:11434/v1/chat/completions"),
+		).rejects.toThrow(/https:\/\//);
 	});
 
 	test("allows public DNS resolution and disables redirects", async () => {

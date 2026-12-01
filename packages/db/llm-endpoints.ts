@@ -237,6 +237,11 @@ export function validateLlmBaseUrl(
 		}
 
 		const ipVersion = isIP(host);
+		if (ipVersion === 0 && !host.includes(".")) {
+			throw new Error(
+				`Base URL host "${host}" must be a fully qualified domain.`,
+			);
+		}
 		if (ipVersion !== 0 && !isPublicIp(host)) {
 			throw new Error(`Base URL IP "${host}" must be a public address.`);
 		}

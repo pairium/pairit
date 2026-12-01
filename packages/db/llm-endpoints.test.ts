@@ -41,6 +41,8 @@ describe("validateLlmBaseUrl", () => {
 			"https://localhost./v1",
 			"https://sub.localhost/v1",
 			"https://printer.local/v1",
+			"https://mongodb/v1",
+			"https://redis:6379/v1",
 			"https://metadata.google.internal/computeMetadata/v1",
 			"https://metadata.google.internal./v1",
 			"https://127.0.0.1/v1",

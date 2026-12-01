@@ -40,6 +40,7 @@ import {
 	inspectWorkspaceFiles,
 } from "./html-assets.js";
 import {
+	formatLlmEndpointsSummary,
 	type LlmEndpointOptions,
 	type LlmEndpointsPayload,
 	resolveLlmEndpoints,
@@ -326,8 +327,12 @@ configCommand
 				const name = config.name ? `name=${config.name} | ` : "";
 				const revision =
 					config.revision != null ? ` | revision=${config.revision}` : "";
+				const endpointsSummary = formatLlmEndpointsSummary(config.llmEndpoints);
+				const endpoints = endpointsSummary
+					? ` | endpoints=${endpointsSummary}`
+					: "";
 				console.log(
-					`${name}configId=${config.configId}${revision} | owner=${config.owner} | checksum=${config.checksum}${filename} | updated=${config.updatedAt ?? "n/a"}`,
+					`${name}configId=${config.configId}${revision} | owner=${config.owner} | checksum=${config.checksum}${filename}${endpoints} | updated=${config.updatedAt ?? "n/a"}`,
 				);
 			});
 		} catch (error) {
@@ -829,6 +834,7 @@ type ConfigListEntry = {
 	checksum: string;
 	updatedAt?: string | null;
 	metadata?: unknown;
+	llmEndpoints?: LlmEndpointsPayload;
 };
 
 type MediaUploadOptions = {

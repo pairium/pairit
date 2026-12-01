@@ -19,8 +19,13 @@ export type WorkspaceToolContext = {
 	agentId: string;
 	model: string;
 	provider?: Provider;
-	/** Skip OpenAI's Responses-only apply_patch tool (used for custom OpenAI endpoints or Chat Completions mode). */
-	disableApplyPatch?: boolean;
+	/**
+	 * Use standard JSON-schema workspace tools (`read_workspace`,
+	 * `edit_workspace`, `write_workspace`) instead of vendor-proprietary
+	 * editor tools (`text_editor_20250728`, `apply_patch`). Enabled for custom
+	 * gateways and OpenAI Chat Completions mode for broad proxy compatibility.
+	 */
+	useStandardTools?: boolean;
 	canEdit: boolean;
 	sessionId: string;
 	configId: string;
@@ -48,7 +53,7 @@ export function workspacePromptLine(context: WorkspaceToolContext): string {
  */
 function usesApplyPatch(context: WorkspaceToolContext): boolean {
 	return (
-		!context.disableApplyPatch &&
+		!context.useStandardTools &&
 		resolveProvider({ model: context.model, provider: context.provider }) ===
 			"openai" &&
 		/^gpt-(5\.[1-9]|[6-9])/.test(context.model)
@@ -62,7 +67,7 @@ export function buildWorkspaceTools(context: WorkspaceToolContext): ToolSet {
 		provider: context.provider,
 	});
 
-	if (provider === "anthropic") {
+	if (provider === "anthropic" && !context.useStandardTools) {
 		return {
 			str_replace_based_edit_tool: anthropic.tools.textEditor_20250728({
 				execute: async (input) =>

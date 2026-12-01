@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { resolveLlmEndpoints } from "./llm-endpoints";
+import {
+	formatLlmEndpointsSummary,
+	resolveLlmEndpoints,
+} from "./llm-endpoints";
 
 describe("resolveLlmEndpoints", () => {
 	test("returns empty payload when no endpoint flags are given", () => {
@@ -77,5 +80,23 @@ describe("resolveLlmEndpoints", () => {
 			llmEndpoints: { openai: { baseUrl: "http://localhost:11434/v1" } },
 			clearLlmEndpoints: [],
 		});
+	});
+});
+
+describe("formatLlmEndpointsSummary", () => {
+	test("formats configured endpoints with effective modes", () => {
+		expect(formatLlmEndpointsSummary(undefined)).toBe("");
+		expect(formatLlmEndpointsSummary({})).toBe("");
+		expect(
+			formatLlmEndpointsSummary({
+				openai: { baseUrl: "https://openrouter.ai/api/v1" },
+				anthropic: {
+					baseUrl: "https://purple.uw.edu/anthropic/v1",
+					authMode: "bearer",
+				},
+			}),
+		).toBe(
+			"openai=https://openrouter.ai/api/v1(chat), anthropic=https://purple.uw.edu/anthropic/v1(bearer)",
+		);
 	});
 });

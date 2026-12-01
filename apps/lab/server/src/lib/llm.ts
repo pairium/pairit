@@ -95,9 +95,12 @@ export type SafeLlmFetchOptions = {
 
 /**
  * SSRF-guarded fetch wrapper for custom per-config LLM endpoints:
- * - re-validates the request origin (HTTPS + no blocked/private hosts)
- * - resolves DNS and ensures every returned IP is globally routable
+ * - re-validates the request scheme, credentials, and host allow/block rules
+ * - resolves DNS pre-flight and requires every returned IP to be globally routable
  * - disables HTTP redirects (`redirect: "error"`)
+ *
+ * Note: Bun's `fetch` re-resolves DNS internally, so this provides pre-flight
+ * static DNS + redirect defense-in-depth rather than socket-level IP pinning.
  */
 export function createSafeLlmFetch(
 	options: SafeLlmFetchOptions = {},

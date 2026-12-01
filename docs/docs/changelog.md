@@ -17,7 +17,7 @@ Merged, but not released yet.
 
 ### Platform
 
-- Added per-config custom LLM endpoints for both Anthropic-compatible and OpenAI-compatible gateways (e.g. university proxies, LiteLLM, OpenRouter), with `x-api-key` or `Authorization: Bearer` auth for Anthropic, Chat Completions (`chat`) default for custom OpenAI-compatible endpoints (preserving Responses API for default OpenAI), optional `provider: openai | anthropic` overrides on agents, standard JSON-schema workspace tool fallback for custom OpenAI endpoints, and SSRF validation (HTTPS-only + DNS/IP and redirect guards).
+- Added per-config custom LLM endpoints for both Anthropic-compatible and OpenAI-compatible gateways (e.g. university proxies, LiteLLM, OpenRouter), with `x-api-key` or `Authorization: Bearer` auth for Anthropic, Chat Completions (`chat`) default for custom OpenAI-compatible endpoints (preserving Responses API for default OpenAI), optional `provider: openai | anthropic` overrides on agents, standard JSON-schema workspace tool fallback for custom gateways, and SSRF validation (HTTPS-only + pre-flight private-IP DNS and redirect guards).
 
 ### CLI
 

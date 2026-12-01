@@ -403,10 +403,11 @@ async function runAgent(
 		const workspace = await openPageWorkspace(sessionId, options);
 		const workspaceRead = workspace ? readWorkspace(workspace) : null;
 		const provider = resolveProvider(agent);
-		const disableApplyPatch =
-			provider === "openai" &&
-			(Boolean(credentials.openaiEndpoint?.baseUrl) ||
-				credentials.openaiEndpoint?.apiMode === "chat");
+		const useStandardTools =
+			provider === "anthropic"
+				? Boolean(credentials.anthropicEndpoint?.baseUrl)
+				: Boolean(credentials.openaiEndpoint?.baseUrl) ||
+					credentials.openaiEndpoint?.apiMode === "chat";
 		const fileContext: WorkspaceToolContext | null =
 			workspace?.settings.agents.includes(agent.id)
 				? {
@@ -414,7 +415,7 @@ async function runAgent(
 						agentId: agent.id,
 						model: agent.model,
 						provider: agent.provider,
-						disableApplyPatch,
+						useStandardTools,
 						canEdit: workspace.settings.editableBy !== "participant",
 						sessionId,
 						configId,
