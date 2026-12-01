@@ -135,13 +135,17 @@ pairit --env staging admin activity    # staging
 If your config uses AI agents, attach provider credentials when uploading:
 
 ```bash
-pairit config upload path/to/config.yaml --name my-exp --openai-api-key sk-...
-pairit config upload path/to/config.yaml --name my-exp --anthropic-api-key sk-ant-...
+pairit config upload path/to/config.yaml --name my-exp --openai-api-key-env OPENAI_API_KEY
+pairit config upload path/to/config.yaml --name my-exp --anthropic-api-key-env ANTHROPIC_API_KEY
+pairit config upload path/to/config.yaml --name my-exp --anthropic-api-key-env GATEWAY_KEY --anthropic-base-url https://gateway.example.edu/v1 --anthropic-auth-mode bearer
+pairit config upload path/to/config.yaml --name my-exp --openai-api-key-env GATEWAY_KEY --openai-base-url https://openrouter.ai/api/v1
 ```
 
 Notes:
 - Keys are stored per config, encrypted at rest by the manager server.
-- Re-uploading the same `configId` without a new key keeps the previously stored key for that config.
+- Custom endpoints (`--openai-base-url`, `--openai-api-mode`, `--anthropic-base-url`, `--anthropic-auth-mode`) are stored per config alongside credentials and cleared with `--clear-openai-base-url` / `--clear-anthropic-base-url`.
+- Re-uploading the same `configId` without a new key or endpoint keeps the previously stored values for that config.
+- Custom OpenAI-compatible endpoints default to Chat Completions (`--openai-api-mode chat`); Anthropic-compatible endpoints default to `x-api-key` (`--anthropic-auth-mode x-api-key`) and support `--anthropic-auth-mode bearer`.
 - That means billing continues on the experimenter's previously uploaded key, not on a shared platform key.
 - If an agent uses `gpt-*` and the config has no OpenAI key, the run fails.
 - If an agent uses `claude*` and the config has no Anthropic key, the run fails.

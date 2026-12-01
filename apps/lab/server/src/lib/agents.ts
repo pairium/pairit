@@ -12,6 +12,7 @@ import type { AgentConfig, ReplyCondition, Trigger } from "./llm";
 type RawAgent = {
 	id?: string;
 	model?: string;
+	provider?: unknown;
 	system?: string;
 	avatar?: unknown;
 	sendFirstMessage?: boolean;
@@ -38,9 +39,14 @@ function isValidAgent(raw: unknown): raw is RawAgent {
 }
 
 function toAgentConfig(raw: RawAgent): AgentConfig {
+	const provider =
+		raw.provider === "openai" || raw.provider === "anthropic"
+			? raw.provider
+			: undefined;
 	return {
 		id: raw.id ?? "",
 		model: raw.model ?? "",
+		provider,
 		system: raw.system ?? "",
 		avatar: toAvatarString(raw.avatar),
 		sendFirstMessage: raw.sendFirstMessage,

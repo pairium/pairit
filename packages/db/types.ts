@@ -18,6 +18,24 @@ export type ConfigLlmCredentials = {
 	anthropic?: EncryptedSecret;
 };
 
+export type AnthropicAuthMode = "x-api-key" | "bearer";
+export type OpenAiApiMode = "chat" | "responses";
+
+export type OpenAiEndpointConfig = {
+	baseUrl?: string;
+	apiMode?: OpenAiApiMode;
+};
+
+export type AnthropicEndpointConfig = {
+	baseUrl?: string;
+	authMode?: AnthropicAuthMode;
+};
+
+export type ConfigLlmEndpoints = {
+	openai?: OpenAiEndpointConfig;
+	anthropic?: AnthropicEndpointConfig;
+};
+
 export type ConfigDocument = {
 	configId: string;
 	owner?: string;
@@ -29,6 +47,7 @@ export type ConfigDocument = {
 	metadata?: Record<string, unknown> | null;
 	config: unknown;
 	llmCredentials?: ConfigLlmCredentials;
+	llmEndpoints?: ConfigLlmEndpoints;
 	requireAuth?: boolean;
 	allowRetake?: boolean;
 	createdAt?: Date | null;

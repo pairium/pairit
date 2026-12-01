@@ -39,6 +39,36 @@ describe("getAgentsFromConfig", () => {
 		expect(getAgentsFromConfig({ pages: {} })).toEqual([]);
 		expect(getAgentsFromConfig({ agents: "helper" })).toEqual([]);
 	});
+
+	test("preserves valid provider overrides and ignores invalid values", () => {
+		const agents = getAgentsFromConfig({
+			agents: [
+				{
+					id: "gw-claude",
+					model: "us.anthropic.claude-sonnet-4",
+					provider: "anthropic",
+					system: "Hi",
+				},
+				{
+					id: "or-claude",
+					model: "claude-sonnet-4",
+					provider: "openai",
+					system: "Hi",
+				},
+				{
+					id: "bad-provider",
+					model: "gpt-5",
+					provider: "google",
+					system: "Hi",
+				},
+			],
+		});
+		expect(agents.map((a) => ({ id: a.id, provider: a.provider }))).toEqual([
+			{ id: "gw-claude", provider: "anthropic" },
+			{ id: "or-claude", provider: "openai" },
+			{ id: "bad-provider", provider: undefined },
+		]);
+	});
 });
 
 describe("getPageAgentIdsFromConfig", () => {

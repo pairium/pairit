@@ -27,6 +27,13 @@ import {
 	newConfigLlmCredentials,
 	planLlmCredentialChanges,
 } from "../lib/llm-credentials";
+import {
+	formatConfiguredEndpoints,
+	llmEndpointConflict,
+	llmEndpointUpdateFields,
+	newConfigLlmEndpoints,
+	planLlmEndpointChanges,
+} from "../lib/llm-endpoints";
 import type { ConfigDocument, ConfigRevisionDocument } from "../types";
 
 const MAX_NEW_ID_ATTEMPTS = 3;
@@ -77,6 +84,34 @@ export const configsRoutes = new Elysia({ prefix: "/configs" })
 				return {
 					error: "bad_request",
 					message: `Cannot both set and clear the ${conflict} API key.`,
+				};
+			}
+
+			const endpointConflict = llmEndpointConflict(
+				body.llmEndpoints,
+				body.clearLlmEndpoints,
+			);
+			if (endpointConflict) {
+				set.status = 400;
+				return {
+					error: "bad_request",
+					message: `Cannot both set and clear the ${endpointConflict} endpoint.`,
+				};
+			}
+
+			let plannedEndpoints: ReturnType<typeof planLlmEndpointChanges>;
+			try {
+				plannedEndpoints = planLlmEndpointChanges(
+					body.llmEndpoints,
+					body.clearLlmEndpoints,
+					{ allowLocalHttp: process.env.NODE_ENV === "development" },
+				);
+			} catch (err) {
+				set.status = 400;
+				return {
+					error: "invalid_llm_endpoint",
+					message:
+						err instanceof Error ? err.message : "Invalid LLM endpoint URL.",
 				};
 			}
 
@@ -156,14 +191,21 @@ export const configsRoutes = new Elysia({ prefix: "/configs" })
 				let configId: string;
 				if (existing) {
 					configId = existing.configId;
-					// Only the keys this upload sends or clears change; the rest stay.
-					const { $set, $unset } = llmCredentialUpdateFields(
+					// Only the keys/endpoints this upload sends or clears change; the rest stay.
+					const credUpdates = llmCredentialUpdateFields(
 						planLlmCredentialChanges(
 							configId,
 							body.llmCredentials,
 							body.clearLlmCredentials,
 						),
 					);
+					const endpointUpdates = llmEndpointUpdateFields(plannedEndpoints);
+					const $set = {
+						...payload,
+						...credUpdates.$set,
+						...endpointUpdates.$set,
+					};
+					const $unset = { ...credUpdates.$unset, ...endpointUpdates.$unset };
 					// Snapshots go first: the unique {configId, revision} index stops
 					// two concurrent uploads from claiming the same revision.
 					if (plan.archiveLegacy) {
@@ -185,12 +227,13 @@ export const configsRoutes = new Elysia({ prefix: "/configs" })
 					await collection.updateOne(
 						{ configId },
 						{
-							$set: { ...payload, ...$set },
+							$set,
 							...(Object.keys($unset).length > 0 && { $unset }),
 						},
 					);
 				} else {
 					configId = body.configId ?? "";
+					const llmEndpoints = newConfigLlmEndpoints(plannedEndpoints);
 					for (let attempt = 0; ; attempt++) {
 						if (!body.configId) configId = generateConfigId(name ?? "config");
 						// Keys are bound to the configId, so encrypt per attempt
@@ -201,6 +244,7 @@ export const configsRoutes = new Elysia({ prefix: "/configs" })
 							await collection.insertOne({
 								...payload,
 								...(llmCredentials && { llmCredentials }),
+								...(llmEndpoints && { llmEndpoints }),
 								configId,
 								createdAt: now,
 							} as ConfigDocument);
@@ -241,6 +285,7 @@ export const configsRoutes = new Elysia({ prefix: "/configs" })
 					checksum: updated?.checksum ?? body.checksum,
 					metadata: updated?.metadata ?? null,
 					llmCredentials: maskConfiguredCredentials(updated?.llmCredentials),
+					llmEndpoints: formatConfiguredEndpoints(updated?.llmEndpoints),
 					requireAuth: updated?.requireAuth ?? true,
 					allowRetake: updated?.allowRetake ?? false,
 					updatedAt: toIso(updated?.updatedAt),
@@ -284,6 +329,32 @@ export const configsRoutes = new Elysia({ prefix: "/configs" })
 						maxItems: 2,
 					}),
 				),
+				llmEndpoints: t.Optional(
+					t.Object({
+						openai: t.Optional(
+							t.Object({
+								baseUrl: t.Optional(t.String({ minLength: 1 })),
+								apiMode: t.Optional(
+									t.Union([t.Literal("chat"), t.Literal("responses")]),
+								),
+							}),
+						),
+						anthropic: t.Optional(
+							t.Object({
+								baseUrl: t.Optional(t.String({ minLength: 1 })),
+								authMode: t.Optional(
+									t.Union([t.Literal("x-api-key"), t.Literal("bearer")]),
+								),
+							}),
+						),
+					}),
+				),
+				// Providers whose stored custom endpoint this upload removes
+				clearLlmEndpoints: t.Optional(
+					t.Array(t.Union([t.Literal("openai"), t.Literal("anthropic")]), {
+						maxItems: 2,
+					}),
+				),
 				requireAuth: t.Optional(t.Boolean()),
 				allowRetake: t.Optional(t.Boolean()),
 			}),
@@ -318,6 +389,7 @@ export const configsRoutes = new Elysia({ prefix: "/configs" })
 							: null,
 					metadata: data.metadata ?? null,
 					llmCredentials: maskConfiguredCredentials(data.llmCredentials),
+					llmEndpoints: formatConfiguredEndpoints(data.llmEndpoints),
 				}));
 
 				return { configs };

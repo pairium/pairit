@@ -18,10 +18,11 @@ Merged, but not released yet.
 ### Platform
 
 - `layout: split` columns now scroll independently (`overflow-y-auto`), so long briefs, surveys, or structured workspaces in one column can scroll without clipping or scrolling the other column out of view.
+- Added per-config custom LLM endpoints for both Anthropic-compatible and OpenAI-compatible gateways (e.g. university proxies, LiteLLM, OpenRouter), with `x-api-key` or `Authorization: Bearer` auth for Anthropic, Chat Completions (`chat`) default for custom OpenAI-compatible endpoints (preserving Responses API for default OpenAI), optional `provider: openai | anthropic` overrides on agents, standard JSON-schema workspace tool fallback for custom gateways, and SSRF validation (HTTPS-only + pre-flight private-IP DNS and redirect guards).
 
 ### CLI
 
-- Nothing yet.
+- Added `--openai-base-url`, `--openai-api-mode <chat|responses>`, `--clear-openai-base-url`, `--anthropic-base-url`, `--anthropic-auth-mode <x-api-key|bearer>`, and `--clear-anthropic-base-url` flags to `pairit config upload`, and validated optional `agents[].provider` (`"openai"` or `"anthropic"`) in `pairit config lint` and `config upload`.
 
 ## Platform 2026.11.29
 

@@ -19,7 +19,7 @@ import {
 import { getGroupView, sessionStateChanged } from "./group-view";
 import { getGroupMembers } from "./groups";
 import type { AgentConfig, ChatMessage, ReplyCondition, Trigger } from "./llm";
-import { streamAgentResponse } from "./llm";
+import { resolveProvider, streamAgentResponse } from "./llm";
 import { getLlmCredentialsForConfig } from "./llm-credentials";
 import {
 	asData,
@@ -118,6 +118,7 @@ async function evaluateConditions(
 		const conditionAgent: AgentConfig = {
 			id: agent.id,
 			model: agent.model,
+			provider: agent.provider,
 			system: `You are a reply-condition evaluator. Based on the conversation history, decide whether the agent should reply.\n\nCondition: ${prompt}\n\nRespond with exactly "yes" or "no", nothing else.`,
 		};
 
@@ -401,12 +402,20 @@ async function runAgent(
 		// pointer to the file. Other agents on the page get a read-only copy.
 		const workspace = await openPageWorkspace(sessionId, options);
 		const workspaceRead = workspace ? readWorkspace(workspace) : null;
+		const provider = resolveProvider(agent);
+		const useStandardTools =
+			provider === "anthropic"
+				? Boolean(credentials.anthropicEndpoint?.baseUrl)
+				: Boolean(credentials.openaiEndpoint?.baseUrl) ||
+					credentials.openaiEndpoint?.apiMode === "chat";
 		const fileContext: WorkspaceToolContext | null =
 			workspace?.settings.agents.includes(agent.id)
 				? {
 						workspace,
 						agentId: agent.id,
 						model: agent.model,
+						provider: agent.provider,
+						useStandardTools,
 						canEdit: workspace.settings.editableBy !== "participant",
 						sessionId,
 						configId,
