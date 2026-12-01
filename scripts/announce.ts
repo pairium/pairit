@@ -12,8 +12,7 @@
  * Options:
  *   --from <email>       Sender address (default: harang@pairium.ai)
  *   --subject <text>     Custom subject line
- *   --exclude <email>    Extra email to omit from BCC (repeatable)
- *   --include-self       Include harangju@gmail.com in BCC
+ *   --exclude <email>    Extra email to omit from BCC (repeatable; or set PAIRIT_ANNOUNCE_EXCLUDE)
  *   --env <env>          Pairit CLI env for list-users (default: production)
  */
 
@@ -26,7 +25,6 @@ const REPO_ROOT = path.resolve(import.meta.dir, "..");
 const DEFAULT_CHANGELOG_PATH = path.join(REPO_ROOT, "docs/docs/changelog.md");
 const DOCS_BASE_URL = "https://docs.pairium.ai/pairit/";
 const DEFAULT_FROM = "harang@pairium.ai";
-const DEFAULT_SELF_EMAIL = "harangju@gmail.com";
 
 export type ReleaseSection = {
 	heading: string;
@@ -252,24 +250,25 @@ function openAppleMailDraft(
 function parseArgs(argv: string[]) {
 	let dryRun = false;
 	let markSent = false;
-	let includeSelf = false;
 	let from = DEFAULT_FROM;
 	let subject: string | undefined;
 	let envName = "production";
-	const exclude: string[] = [];
+	const exclude: string[] = (process.env.PAIRIT_ANNOUNCE_EXCLUDE ?? "")
+		.split(",")
+		.map((e) => e.trim())
+		.filter(Boolean);
 
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		if (arg === "--dry-run") dryRun = true;
 		else if (arg === "--mark-sent") markSent = true;
-		else if (arg === "--include-self") includeSelf = true;
 		else if (arg === "--from" && argv[i + 1]) from = argv[++i] as string;
 		else if (arg === "--subject" && argv[i + 1]) subject = argv[++i];
 		else if (arg === "--env" && argv[i + 1]) envName = argv[++i] as string;
 		else if (arg === "--exclude" && argv[i + 1]) exclude.push(argv[++i] as string);
 		else if (arg === "-h" || arg === "--help") {
 			console.log(
-				"Usage: bun run scripts/announce.ts [--dry-run] [--mark-sent] [--from email] [--subject text] [--exclude email] [--include-self] [--env production|staging]",
+				"Usage: bun run scripts/announce.ts [--dry-run] [--mark-sent] [--from email] [--subject text] [--exclude email] [--env production|staging]",
 			);
 			process.exit(0);
 		} else {
@@ -277,7 +276,7 @@ function parseArgs(argv: string[]) {
 		}
 	}
 
-	if (!includeSelf) exclude.push(DEFAULT_SELF_EMAIL);
+	exclude.push(from);
 	return { dryRun, markSent, from, subject, envName, exclude };
 }
 

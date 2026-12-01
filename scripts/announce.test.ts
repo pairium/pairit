@@ -68,12 +68,12 @@ describe("scripts/announce", () => {
 	test("parseResearcherEmails excludes admins and excluded addresses", () => {
 		const output = [
 			"harang@pairium.ai | admin | addedBy=migration",
-			"harangju@gmail.com | researcher | addedBy=migration",
+			"test-researcher@example.edu | researcher | addedBy=migration",
 			"alice@example.edu | researcher | addedBy=harang@pairium.ai",
 			"bob@example.edu | researcher | addedBy=harang@pairium.ai",
 		].join("\n");
 
-		expect(parseResearcherEmails(output, ["harangju@gmail.com"])).toEqual([
+		expect(parseResearcherEmails(output, ["test-researcher@example.edu"])).toEqual([
 			"alice@example.edu",
 			"bob@example.edu",
 		]);
